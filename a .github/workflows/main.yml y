@@ -1,0 +1,58 @@
+name: Build Tarih Atlası APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'android-wrapper/**'
+      - '.github/workflows/main.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kaynak kodu al
+        uses: actions/checkout@v4
+
+      - name: Java 17 kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Node.js kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Android SDK kur
+        uses: android-actions/setup-android@v3
+
+      - name: Gerekli dosyaları kontrol et
+        run: |
+          test -f android-wrapper/package.json
+          test -d android-wrapper/www
+
+      - name: Bağımlılıkları yükle
+        working-directory: android-wrapper
+        run: npm install
+
+      - name: Android projeyi hazırla
+        working-directory: android-wrapper
+        run: |
+          npm install @capacitor/android
+          npx cap add android || true
+          npx cap sync android
+
+      - name: APK oluştur
+        working-directory: android-wrapper
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: APK dosyasını yayınla
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tarih-Atlasi-APK
+          path: android-wrapper/android/app/build/outputs/apk/debug/app-debug.apk
