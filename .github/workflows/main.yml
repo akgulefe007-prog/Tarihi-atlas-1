@@ -1,0 +1,52 @@
+
+name: Tarih Atlasi APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Kaynak kodu indir
+        uses: actions/checkout@v4
+
+      - name: Java kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Node.js kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Android SDK kur
+        uses: android-actions/setup-android@v3
+
+      - name: Android paketlerini kur
+        run: |
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358"
+
+      - name: Projeyi hazırla
+        working-directory: android-wrapper
+        run: |
+          npm install
+          npx cap sync android
+
+      - name: APK derle
+        working-directory: android-wrapper/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: APK dosyasını yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tarih-Atlasi-APK
+          path: android-wrapper/android/app/build/outputs/apk/debug/app-debug.apk
