@@ -1,5 +1,5 @@
 
-name: Tarih Atlasi APK
+name: Tarih Atlası APK
 
 on:
   workflow_dispatch:
@@ -9,34 +9,46 @@ on:
 
 jobs:
   build:
+    name: APK Derle
     runs-on: ubuntu-latest
 
     steps:
       - name: Kaynak kodu indir
         uses: actions/checkout@v4
 
-      - name: Java kur
+      - name: Java 17 kur
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Node.js kur
+      - name: Node.js 20 kur
         uses: actions/setup-node@v4
         with:
           node-version: '20'
+          cache: npm
+          cache-dependency-path: android-wrapper/package.json
 
       - name: Android SDK kur
         uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: 12266719
+          accept-android-sdk-licenses: true
 
-      - name: Android paketlerini kur
+      - name: Android araçlarını yükle
         run: |
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358"
+          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
 
-      - name: Projeyi hazırla
+      - name: Bağımlılıkları yükle
+        working-directory: android-wrapper
+        run: npm install --no-audit --no-fund
+
+      - name: Android projesini hazırla
         working-directory: android-wrapper
         run: |
-          npm install
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
           npx cap sync android
 
       - name: APK derle
@@ -50,3 +62,4 @@ jobs:
         with:
           name: Tarih-Atlasi-APK
           path: android-wrapper/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
